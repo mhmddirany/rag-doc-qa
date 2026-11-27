@@ -4,7 +4,7 @@ Upload PDFs, Markdown or text files, ask questions in plain language, and get an
 
 **Stack:** Python 3.12 · FastAPI · ChromaDB · sentence embeddings (all-MiniLM-L6-v2, ONNX) · Claude API (Anthropic SDK) · local LLMs via LM Studio/Ollama · pytest · Docker · GitHub Actions
 
-<!-- Add a screenshot of the UI here: docs/screenshot.png -->
+![The app answering "Where is customer data stored?" with a cited source, running on a free local model](docs/screenshot.png)
 
 ---
 
@@ -191,12 +191,13 @@ What the numbers show: the right document is always ranked first, but in about 1
 | Generator | answer_accuracy | citation_rate | abstention_accuracy |
 | --- | --- | --- | --- |
 | Extractive baseline (top passage) | 0.82 | 1.00 | 0.00 |
-| Local Qwen2.5 1.5B (LM Studio, laptop CPU, ~1.4-2.6 s/answer) | 0.94-1.00 | 0.47-0.53 | 1.00 |
+| Local Qwen2.5 1.5B, first prompt | 0.94-1.00 | 0.47-0.53 | 1.00 |
+| Local Qwen2.5 1.5B, final prompt (~3 s/answer on a laptop CPU) | 0.94 | **1.00** | 0.67 |
 | Claude | run `python -m eval.run_eval --generate` with your API key | | |
 
 The local model numbers come from three runs on a laptop (16 GB RAM, no real GPU); small models vary a little between runs.
 
-**What the eval caught while building this:** the first version of the system prompt had an example sentence about vacation days. The 1.5B model copied that example word for word as its answer to an unrelated question. Replacing it with an abstract placeholder (`"<fact from passage 2> [2]."`) fixed that. The eval also found a bug in itself: the phrase matcher missed "does not contain", which counted a correct abstention as a failure. The remaining gap for the small model is citations: it cites a source in only about half of its answers.
+**What the eval caught while building this:** the first version of the system prompt had an example sentence about vacation days. The 1.5B model copied that example word for word as its answer to an unrelated question. Replacing it with an abstract placeholder (`"<fact from passage 2> [2]."`) fixed that. The eval also found a bug in itself: the phrase matcher missed "does not contain", which counted a correct abstention as a failure. Citations were the next gap: with the first prompt the small model cited a source in only about half of its answers, and once it copied the placeholder itself into an answer. Moving the citation instruction to the end of the user message, right before the model answers, with a short example (`such as [1]`), raised the citation rate to 100%. The trade-off is that on one of the three unanswerable questions it now claims "Orbit Notes does not have an Android widget" instead of saying the documents don't mention it. That is a small hallucination the eval makes visible, and a stronger model such as Claude is the expected fix.
 
 The baseline never abstains. It always returns *something*, which is exactly the failure that grounding instructions are meant to prevent. Every run is saved as JSON in `eval/results/`, so you can compare changes over time.
 

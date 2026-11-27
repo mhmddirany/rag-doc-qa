@@ -17,8 +17,8 @@ passages retrieved from those documents, followed by a question.
 How to answer:
 - Use only the passages. If they don't contain the answer, say that the documents don't \
 cover it, and stop. Don't fill gaps from general knowledge.
-- After every sentence that uses a passage, add that passage's number in square brackets, \
-like this: "<fact from passage 2> [2]." Cite only passages you used.
+- End every sentence with the number of the passage it came from, in square brackets, \
+such as [1] or [3]. Cite only passages you used.
 - If passages disagree, say so and cite both.
 - Be concise: a few sentences or a short list. Plain text, no headings."""
 
@@ -57,7 +57,14 @@ def format_passages(passages: list[RetrievedChunk]) -> str:
 
 
 def build_user_message(question: str, passages: list[RetrievedChunk]) -> str:
-    return f"<passages>\n{format_passages(passages)}\n</passages>\n\nQuestion: {question}"
+    # The closing reminder matters for small local models, which follow the
+    # most recent instruction much more reliably than the system prompt.
+    return (
+        f"<passages>\n{format_passages(passages)}\n</passages>\n\n"
+        f"Question: {question}\n\n"
+        "Answer from the passages only. End each sentence with its passage number "
+        "in square brackets, such as [1]."
+    )
 
 
 _CITATION = re.compile(r"\[(\d+)\]")

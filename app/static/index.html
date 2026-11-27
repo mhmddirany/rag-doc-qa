@@ -161,7 +161,8 @@ $("ask").addEventListener("submit", async (e) => {
     });
     $("answer").innerHTML = esc(r.answer).replace(/\[(\d+)\]/g, '<span class="cite" data-src="$1">[$1]</span>');
     $("meta").textContent = `${r.model} · ${r.latency_ms} ms` + (r.input_tokens ? ` · ${r.input_tokens} in / ${r.output_tokens} out tokens` : "");
-    $("sources").innerHTML = r.sources.map((s) => `
+    const ordered = [...r.sources].sort((a, b) => (b.cited - a.cited) || (a.id - b.id));
+    $("sources").innerHTML = ordered.map((s) => `
       <div class="source ${s.cited ? "cited" : ""}" id="src-${s.id}">
         <header><span>[${s.id}] ${esc(s.source)}${s.page ? `, page ${s.page}` : ""}</span>
         <span>${s.cited ? "cited · " : ""}similarity ${s.score.toFixed(2)}</span></header>

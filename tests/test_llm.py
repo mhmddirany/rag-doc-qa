@@ -31,7 +31,8 @@ def test_user_message_numbers_passages_and_escapes_source():
     msg = build_user_message("Q?", [chunk("first", 'a"b.md'), chunk("second", "c.pdf", page=2)])
     assert '<passage id="1" source="a&quot;b.md">' in msg
     assert '<passage id="2" source="c.pdf" page="2">' in msg
-    assert msg.endswith("Question: Q?")
+    assert "Question: Q?" in msg
+    assert msg.endswith("such as [1].")
 
 
 def test_parse_citations_dedupes_and_drops_out_of_range():
