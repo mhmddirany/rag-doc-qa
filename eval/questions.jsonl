@@ -1,0 +1,20 @@
+{"question": "How many vacation days do full-time employees get per year?", "source": "employee_handbook.md", "keywords": ["25"]}
+{"question": "Until when can carried-over vacation days be used?", "source": "employee_handbook.md", "keywords": ["31 March"]}
+{"question": "How much parental leave do non-birthing parents get?", "source": "employee_handbook.md", "keywords": ["12 weeks"]}
+{"question": "What is the yearly budget for courses, books and conferences?", "source": "employee_handbook.md", "keywords": ["1,500"]}
+{"question": "Which day of the week has no meetings?", "source": "employee_handbook.md", "keywords": ["Wednesday"]}
+{"question": "When do salary changes take effect?", "source": "employee_handbook.md", "keywords": ["1 May"]}
+{"question": "How much does the Plus plan cost per year?", "source": "orbit_product_faq.md", "keywords": ["60"]}
+{"question": "Can I get my money back on an annual subscription?", "source": "orbit_product_faq.md", "keywords": ["14 days"]}
+{"question": "What happens when the same note is edited on two devices while offline?", "source": "orbit_product_faq.md", "keywords": ["conflicted"]}
+{"question": "Where is customer data stored?", "source": "orbit_product_faq.md", "keywords": ["Frankfurt"]}
+{"question": "How long is the export download link valid?", "source": "orbit_product_faq.md", "keywords": ["72 hours"]}
+{"question": "What is the maximum size of a single note?", "source": "orbit_product_faq.md", "keywords": ["25 MB"]}
+{"question": "How quickly must the status page be updated during a SEV1?", "source": "incident_runbook.txt", "keywords": ["15 minutes"]}
+{"question": "What queue depth suggests the sync workers are stuck?", "source": "incident_runbook.txt", "keywords": ["50,000"]}
+{"question": "Should I restart the sync workers in all regions at the same time?", "source": "incident_runbook.txt", "keywords": ["one region at a time"]}
+{"question": "Who is allowed to fail over the primary database?", "source": "incident_runbook.txt", "keywords": ["database team"]}
+{"question": "When is the postmortem draft due?", "source": "incident_runbook.txt", "keywords": ["5 business days"]}
+{"question": "What is the company's stock ticker symbol?", "source": null, "keywords": []}
+{"question": "Does Orbit Notes have an Android widget?", "source": null, "keywords": []}
+{"question": "What is the office address in Lisbon?", "source": null, "keywords": []}

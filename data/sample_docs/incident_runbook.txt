@@ -1,0 +1,31 @@
+Orbit Notes Sync Service: Incident Runbook
+
+This runbook is fictional sample data for this project.
+
+1. Severity levels
+
+SEV1: Sync is down for more than 10 percent of users, or there is any confirmed data loss or data exposure. Page the on-call engineer and the incident commander immediately. A status page update must go out within 15 minutes.
+
+SEV2: Sync is slow or failing for less than 10 percent of users, or a single large Team customer is affected. Page the on-call engineer. Status page update within 30 minutes.
+
+SEV3: Minor degradation with a workaround, for example delayed export emails. Create a ticket; no page is needed outside business hours.
+
+2. Roles
+
+The incident commander coordinates the response, decides on severity, and owns communication. They do not debug. The on-call engineer investigates and fixes. For SEV1 incidents, a communications lead posts updates to the status page and to the #incident channel every 30 minutes until the incident is resolved.
+
+3. First steps for sync failures
+
+Check the sync dashboard for the error rate of the sync-api service and the queue depth of the sync-events queue. A queue depth above 50,000 messages usually means the sync workers are stuck.
+
+If the workers are stuck, restart them one region at a time with the deploy tool. Never restart all regions at once: a cold start of every worker at the same moment overloads the database.
+
+If the error rate rose right after a deploy, roll back first and investigate later. Rollbacks are done with "orbit-deploy rollback sync-api" and take about 6 minutes.
+
+4. Database issues
+
+The sync service uses a PostgreSQL primary in Frankfurt with two read replicas. If replication lag on a replica goes above 60 seconds, remove that replica from the read pool. Failover of the primary is only done by the database team; on-call engineers must not trigger it themselves.
+
+5. After the incident
+
+Every SEV1 and SEV2 incident gets a blameless postmortem. The draft is due within 5 business days and is reviewed in the weekly reliability meeting. Each postmortem lists the timeline, the root cause, what went well, and follow-up actions with an owner and a due date.

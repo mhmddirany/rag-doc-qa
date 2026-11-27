@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG Document Q&amp;A</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --text: #1f2328; --muted: #656d76;
+    --border: #d8dee4; --accent: #2f6feb; --accent-soft: #e8f0fe; --danger: #cf222e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --panel: #171a21; --text: #e6e8eb; --muted: #9aa4af;
+      --border: #2b313b; --accent: #6ea0ff; --accent-soft: #1c2a44; --danger: #ff7b72;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--text); }
+  header { padding: 20px 28px; border-bottom: 1px solid var(--border); background: var(--panel); }
+  header h1 { margin: 0; font-size: 19px; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  main { display: grid; grid-template-columns: 300px 1fr; gap: 20px; padding: 20px 28px;
+         max-width: 1200px; margin: 0 auto; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+           padding: 16px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+       margin: 0 0 10px; }
+  #drop { border: 1.5px dashed var(--border); border-radius: 8px; padding: 18px; text-align: center;
+          color: var(--muted); cursor: pointer; font-size: 13px; }
+  #drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  ul { list-style: none; padding: 0; margin: 12px 0 0; }
+  li.doc { display: flex; justify-content: space-between; align-items: center; gap: 8px;
+           padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  li.doc span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li.doc small { color: var(--muted); }
+  button { font: inherit; border-radius: 6px; border: 1px solid var(--border); background: var(--panel);
+           color: var(--text); padding: 6px 12px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.link { border: none; background: none; color: var(--danger); padding: 0 4px; }
+  button:disabled { opacity: .55; cursor: default; }
+  .row { display: flex; gap: 8px; }
+  textarea { flex: 1; font: inherit; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+             background: var(--bg); color: var(--text); resize: vertical; min-height: 46px; }
+  #answer { margin-top: 16px; white-space: pre-wrap; }
+  #answer .cite { color: var(--accent); cursor: pointer; font-weight: 600; }
+  .meta { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .source { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 10px;
+            font-size: 13px; }
+  .source.cited { border-color: var(--accent); }
+  .source.flash { background: var(--accent-soft); }
+  .source header { all: unset; display: flex; justify-content: space-between; font-weight: 600; }
+  .source p { margin: 6px 0 0; color: var(--muted); white-space: pre-wrap; }
+  .empty { color: var(--muted); font-size: 13px; }
+  .error { color: var(--danger); }
+</style>
+</head>
+<body>
+<header>
+  <h1>RAG Document Q&amp;A</h1>
+  <p>Upload documents, ask a question, and get an answer that cites the passages it used.</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>Documents</h2>
+    <label id="drop">Drop .pdf, .md or .txt files here, or click to choose
+      <input id="file" type="file" multiple accept=".pdf,.md,.txt" hidden>
+    </label>
+    <div style="margin-top:10px"><button id="sample">Load sample documents</button></div>
+    <div id="upload-status" class="meta"></div>
+    <ul id="docs"></ul>
+  </section>
+
+  <section class="panel">
+    <h2>Ask</h2>
+    <form id="ask" class="row">
+      <textarea id="q" placeholder="e.g. How many vacation days do new employees get?" required></textarea>
+      <button class="primary" id="ask-btn">Ask</button>
+    </form>
+    <div id="answer"></div>
+    <div id="meta" class="meta"></div>
+    <div id="sources"></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, opts);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.detail ? (typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail)) : res.statusText);
+  return body;
+}
+
+async function refreshDocs() {
+  const docs = await api("/api/documents");
+  $("docs").innerHTML = docs.length
+    ? docs.map((d) => `<li class="doc"><span title="${esc(d.source)}">${esc(d.source)}</span>
+        <small>${d.chunks} chunks <button class="link" data-del="${esc(d.source)}" title="Remove">✕</button></small></li>`).join("")
+    : `<li class="empty">No documents yet.</li>`;
+}
+
+async function upload(files) {
+  if (!files.length) return;
+  const form = new FormData();
+  for (const f of files) form.append("files", f);
+  $("upload-status").textContent = "Indexing…";
+  try {
+    const res = await api("/api/documents", { method: "POST", body: form });
+    $("upload-status").textContent = res.map((r) => `${r.source}: ${r.chunks} chunks`).join(" · ");
+  } catch (e) {
+    $("upload-status").innerHTML = `<span class="error">${esc(e.message)}</span>`;
+  }
+  refreshDocs();
+}
+
+$("file").addEventListener("change", (e) => upload(e.target.files));
+const drop = $("drop");
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); upload(e.dataTransfer.files); });
+
+$("sample").addEventListener("click", async () => {
+  $("upload-status").textContent = "Indexing sample documents…";
+  try {
+    const res = await api("/api/documents/sample", { method: "POST" });
+    $("upload-status").textContent = `Loaded ${res.length} sample documents.`;
+  } catch (e) {
+    $("upload-status").innerHTML = `<span class="error">${esc(e.message)}</span>`;
+  }
+  refreshDocs();
+});
+
+$("docs").addEventListener("click", async (e) => {
+  const name = e.target.dataset.del;
+  if (!name) return;
+  await api(`/api/documents/${encodeURIComponent(name)}`, { method: "DELETE" });
+  refreshDocs();
+});
+
+$("q").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("ask").requestSubmit(); }
+});
+
+$("ask").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const question = $("q").value.trim();
+  if (!question) return;
+  $("ask-btn").disabled = true;
+  $("answer").textContent = "Thinking…";
+  $("meta").textContent = "";
+  $("sources").innerHTML = "";
+  try {
+    const r = await api("/api/ask", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+    });
+    $("answer").innerHTML = esc(r.answer).replace(/\[(\d+)\]/g, '<span class="cite" data-src="$1">[$1]</span>');
+    $("meta").textContent = `${r.model} · ${r.latency_ms} ms` + (r.input_tokens ? ` · ${r.input_tokens} in / ${r.output_tokens} out tokens` : "");
+    $("sources").innerHTML = r.sources.map((s) => `
+      <div class="source ${s.cited ? "cited" : ""}" id="src-${s.id}">
+        <header><span>[${s.id}] ${esc(s.source)}${s.page ? `, page ${s.page}` : ""}</span>
+        <span>${s.cited ? "cited · " : ""}similarity ${s.score.toFixed(2)}</span></header>
+        <p>${esc(s.text)}</p>
+      </div>`).join("");
+  } catch (err) {
+    $("answer").innerHTML = `<span class="error">${esc(err.message)}</span>`;
+  } finally {
+    $("ask-btn").disabled = false;
+  }
+});
+
+$("answer").addEventListener("click", (e) => {
+  const id = e.target.dataset.src;
+  const el = id && $(`src-${id}`);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.add("flash");
+  setTimeout(() => el.classList.remove("flash"), 1200);
+});
+
+refreshDocs();
+</script>
+</body>
+</html>

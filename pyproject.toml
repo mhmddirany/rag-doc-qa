@@ -1,0 +1,16 @@
+[project]
+name = "rag-doc-qa"
+version = "0.1.0"
+description = "Ask questions about your documents. Answers come with cited sources (RAG with FastAPI, Chroma and Claude)."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
