@@ -1,17 +1,30 @@
 # RAG Document Q&A
 
-Upload PDFs, Markdown or text files, ask questions in plain language, and get answers that **cite the exact passages they came from**. The app does retrieval-augmented generation (RAG) with a local vector database and Claude, and it ships with an evaluation harness that measures both retrieval and answer quality.
+[![CI](https://github.com/mhmddirany/rag-doc-qa/actions/workflows/ci.yml/badge.svg)](https://github.com/mhmddirany/rag-doc-qa/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
+![Tests: 42](https://img.shields.io/badge/tests-42%20passing-brightgreen)
+[![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
+
+**In short:** a web app that answers questions about your own documents (PDFs, notes, company policies) and shows the exact passage behind every answer. It runs for free on a local AI model, or with the Claude API, and it measures its own accuracy with an evaluation suite.
+
+**What this project shows**
+
+- **Building an AI application end to end:** document ingestion, vector search, prompting a language model, a REST API and a web UI.
+- **Measuring AI quality, not guessing:** a 20-question evaluation set found real problems, and the fixes are backed by numbers. For example, one prompt change raised the share of answers with a source citation from about 50% to 100%.
+- **Engineering practice:** 42 automated tests, CI on every push, Docker, and clear configuration.
+
+![The app answering a question about the sample employee handbook, with the cited passage highlighted, running on a free local model](docs/screenshot.png)
+
+**How it works, in one line:** upload documents, which are split into chunks and indexed in a vector database (Chroma); each question retrieves the most relevant chunks, and a language model (Claude, or a local model through LM Studio or Ollama) answers using only those chunks, with inline citations like `[2]`.
 
 **Stack:** Python 3.12 · FastAPI · ChromaDB · sentence embeddings (all-MiniLM-L6-v2, ONNX) · Claude API (Anthropic SDK) · local LLMs via LM Studio/Ollama · pytest · Docker · GitHub Actions
-
-![The app answering "Where is customer data stored?" with a cited source, running on a free local model](docs/screenshot.png)
 
 ---
 
 ## What it does
 
 - **Ingest:** upload `.pdf`, `.md` or `.txt` files from the web UI or the API. Text is split into overlapping chunks, embedded, and stored in Chroma. PDF page numbers are kept for citations.
-- **Ask:** your question is embedded, the most similar chunks are retrieved, and Claude writes an answer **using only those chunks**, with inline citations like `[2]`.
+- **Ask:** your question is embedded, the most similar chunks are retrieved, and the language model writes an answer **using only those chunks**, with inline citations like `[2]`.
 - **Show sources:** the UI lists every retrieved passage with its similarity score. Cited passages are highlighted, and clicking a citation scrolls to its passage.
 - **Say "I don't know":** if the documents don't contain the answer, the model is told to say so instead of guessing.
 - **Evaluate:** `python -m eval.run_eval` scores retrieval (hit@k, MRR) and, optionally, answers (accuracy, citation quality, abstention).
